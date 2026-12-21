@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum MembershipPlan {
+  FREE
+  PRO
+}
+
+enum MembershipStatus {
+  ACTIVE
+  EXPIRED
+  CANCELED
+}
+
+model User {
+  id             String    @id @default(cuid()) @db.VarChar(40)
+  email          String?   @unique @db.VarChar(254)
+  phone          String?   @unique @db.VarChar(20)
+  passwordHash   String?   @db.VarChar(100)
+  nickname       String    @db.VarChar(40)
+  avatarUrl      String?   @db.VarChar(2048)
+  bio            String    @default("记录每一种热爱") @db.VarChar(160)
+  role           UserRole  @default(USER)
+  wechatOpenId   String?   @unique @db.VarChar(64)
+  wechatUnionId  String?   @unique @db.VarChar(64)
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  membership     Membership?
+  sessions       RefreshSession[]
+  likes          VideoLike[]
+  favorites      Favorite[]
+  follows        Follow[]
+  history        WatchHistory[]
+
+  @@index([wechatUnionId])
+  @@map("users")
+}
+
+model Membership {
+  id        String           @id @default(cuid()) @db.VarChar(40)
+  userId    String           @unique @db.VarChar(40)
+  plan      MembershipPlan   @default(FREE)
+  status    MembershipStatus @default(ACTIVE)
+  trial     Boolean          @default(false)
+  startedAt DateTime         @default(now())
+  expiresAt DateTime?
+  updatedAt DateTime         @updatedAt
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([plan, status, expiresAt])
+  @@map("memberships")
+}
+
+model RefreshSession {
+  id        String    @id @default(cuid()) @db.VarChar(40)
+  userId    String    @db.VarChar(40)
+  tokenHash String    @unique @db.VarChar(64)
+  userAgent String?   @db.VarChar(512)
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("refresh_sessions")
+}
+
+model VerificationCode {
+  id         String    @id @default(cuid()) @db.VarChar(40)
+  target     String    @db.VarChar(254)
+  channel    String    @db.VarChar(16)
+  purpose    String    @default("AUTH") @db.VarChar(24)
+  codeHash   String    @db.VarChar(100)
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([target, purpose, createdAt])
+  @@map("verification_codes")
+}
+
+model VideoLike {
+  userId    String   @db.VarChar(40)
+  videoId   String   @db.VarChar(64)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, videoId])
+  @@index([videoId])
+  @@map("video_likes")
+}
+
+model Favorite {
+  userId    String   @db.VarChar(40)
+  videoId   String   @db.VarChar(64)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, videoId])
+  @@index([videoId])
+  @@map("favorites")
+}
+
+model Follow {
+  userId      String   @db.VarChar(40)
+  creatorName String   @db.VarChar(80)
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, creatorName])
+  @@map("follows")
+}
+
+model WatchHistory {
+  userId    String   @db.VarChar(40)
+  videoId   String   @db.VarChar(64)
+  watchedAt DateTime @db.DateTime(3)
+  progress  Int      @default(0)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, videoId])
+  @@index([userId, watchedAt])
+  @@map("watch_history")
+}

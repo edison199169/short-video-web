@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.local
+*.log
+.env
+.env.local
+apps/api/.env
+apps/api/dist
+packages/shared/dist
+.edge-*
+.DS_Store
+
+参考截图.png

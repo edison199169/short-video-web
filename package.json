@@ -1,0 +1,33 @@
+{
+  "name": "liuguang-monorepo",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "setup": "node scripts/setup-env.mjs",
+    "dev": "npm run build -w @liuguang/shared && concurrently -k -n web,api -c cyan,magenta \"npm run dev -w @liuguang/web\" \"npm run start:dev -w @liuguang/api\"",
+    "dev:web": "npm run dev -w @liuguang/web",
+    "dev:api": "npm run start:dev -w @liuguang/api",
+    "build": "npm run build -w @liuguang/shared && npm run build -w @liuguang/api && npm run build -w @liuguang/web",
+    "typecheck": "npm run build -w @liuguang/shared && npm run typecheck -w @liuguang/api && npm run typecheck -w @liuguang/web",
+    "db:generate": "npm run prisma:generate -w @liuguang/api",
+    "db:migrate": "npm run prisma:migrate -w @liuguang/api",
+    "db:deploy": "npm run prisma:deploy -w @liuguang/api",
+    "db:seed": "npm run prisma:seed -w @liuguang/api",
+    "db:studio": "npm run prisma:studio -w @liuguang/api",
+    "db:up": "docker compose up -d mysql",
+    "db:down": "docker compose down"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=20.19.0",
+    "npm": ">=10"
+  }
+}
