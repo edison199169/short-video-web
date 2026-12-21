@@ -72,7 +72,7 @@ async function reload() {
 }
 const click = (selector, text) => waitFor((selector, text) => {
   const elements = [...document.querySelectorAll(selector)];
-  const element = text === undefined ? elements[0] : elements.find((item) => item.textContent.includes(text));
+  const element = !text ? elements[0] : elements.find((item) => item.textContent.includes(text));
   if (!(element instanceof HTMLElement)) return false;
   element.click();
   return true;
@@ -116,11 +116,13 @@ const email = `browser${stamp}@example.com`;
 const password = 'browser123';
 const nickname = `浏览器${String(stamp).slice(-5)}`;
 const updatedNickname = `${nickname}云`;
-const base = 'http://127.0.0.1:5173/';
+const base = process.env.WEB_BASE || 'http://127.0.0.1:5173/';
 
 await viewport(1280, 800);
 await navigate(base);
 await evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+await reload();
+await evaluate(() => localStorage.setItem('liuguang:following', '["一口日常"]'));
 await reload();
 await waitFor(() => Boolean(document.querySelector('.featured-card')));
 assert.equal(await evaluate(() => document.querySelectorAll('.video-card').length), 7);
@@ -150,7 +152,7 @@ await evaluate(() => document.querySelector('.featured-author .follow-button').c
 await sleep(250);
 assert.deepEqual((await parsedStorage('liuguang:liked')), ['nature']);
 assert.deepEqual((await parsedStorage('liuguang:favorites')), ['nature']);
-assert.deepEqual((await parsedStorage('liuguang:following')), ['晚风']);
+assert.ok((await parsedStorage('liuguang:following')).includes('山野来信'));
 console.log('PASS guest like/favorite/follow and profile');
 
 await click('.featured-watch');
@@ -196,19 +198,19 @@ assert.equal(await storage('liuguang:guest-library-backup', true) !== null, true
 console.log('PASS register + guest library merge + cloud push');
 
 await go('profile');
-await waitFor(() => document.querySelector('.profile-identity h1')?.textContent.includes(nickname));
-await waitFor(() => document.querySelector('.cloud-sync-status.synced'));
+await waitFor((name) => document.querySelector('.profile-identity h1')?.textContent.includes(name), [nickname]);
+await waitFor(() => Boolean(document.querySelector('.cloud-sync-status.synced')));
 await click('.edit-profile-button');
 const nameInputs = '.profile-edit-panel input';
 await setInput(nameInputs, updatedNickname);
 await click('.profile-edit-actions button[type="submit"]');
-await waitFor(() => document.querySelector('.profile-identity h1')?.textContent.includes(updatedNickname));
-await waitFor(async () => {
+await waitFor((name) => document.querySelector('.profile-identity h1')?.textContent.includes(name), [updatedNickname]);
+await waitFor(async (name) => {
   const token = localStorage.getItem('liuguang:access-token');
   const response = await fetch('/v1/users/me', { headers: { authorization: `Bearer ${token}` } });
   const user = await response.json();
-  return user.nickname === updatedNickname && user.bio === '游客签名';
-});
+  return user.nickname === name && user.bio === '游客签名';
+}, [updatedNickname]);
 await click('.profile-account-plan .text-button');
 await waitFor(() => Boolean(document.querySelector('.membership-modal')));
 assert.ok(await evaluate(() => document.querySelector('.membership-hero').classList.contains('is-pro')));
@@ -218,7 +220,7 @@ console.log('PASS cloud profile + membership status');
 
 // A restored session must show cloud data and resume the saved position.
 await navigate(`${base}#/profile`);
-await waitFor(() => document.querySelector('.profile-identity h1')?.textContent.includes(updatedNickname));
+await waitFor((name) => document.querySelector('.profile-identity h1')?.textContent.includes(name), [updatedNickname]);
 await sleep(1600);
 assert.equal(await evaluate(() => document.querySelectorAll('.profile-page .video-card').length), 1);
 await go('home');

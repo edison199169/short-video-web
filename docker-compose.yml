@@ -15,15 +15,92 @@ services:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
     ports:
-      - "3306:3306"
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
     volumes:
+      # Keep the existing explicit volume name so older local data is reused.
       - liuguang_mysql_data:/var/lib/mysql
+      # Runs only when an empty MySQL data directory is initialized.
       - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD}"]
       interval: 5s
       timeout: 5s
-      retries: 20
+      retries: 30
+      start_period: 20s
+    networks:
+      - liuguang
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    image: liuguang-api:local
+    container_name: liuguang-api
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: ${CONTAINER_NODE_ENV:-production}
+      API_PORT: 3000
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-mysql://${MYSQL_USER:-liuguang}:${MYSQL_PASSWORD:-liuguang_dev_password}@mysql:3306/${MYSQL_DATABASE:-liuguang}?charset=utf8mb4}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:8080,http://127.0.0.1:8080}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:8080}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change-this-access-secret-in-production-at-least-32-chars}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-this-refresh-secret-in-production-at-least-32-chars}
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-30}
+      MEMBERSHIP_TRIAL_DAYS: ${MEMBERSHIP_TRIAL_DAYS:-7}
+      AUTH_DEV_CODE: ${AUTH_DEV_CODE:-123456}
+      AUTH_ENABLE_DEV_LOGIN: ${AUTH_ENABLE_DEV_LOGIN:-false}
+      RUN_DB_SEED: ${RUN_DB_SEED:-false}
+      ALLOW_DEMO_SEED: ${ALLOW_DEMO_SEED:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-aliyun}
+      ALIYUN_SMS_ACCESS_KEY_ID: ${ALIYUN_SMS_ACCESS_KEY_ID:-}
+      ALIYUN_SMS_ACCESS_KEY_SECRET: ${ALIYUN_SMS_ACCESS_KEY_SECRET:-}
+      ALIYUN_SMS_SIGN_NAME: ${ALIYUN_SMS_SIGN_NAME:-}
+      ALIYUN_SMS_TEMPLATE_CODE: ${ALIYUN_SMS_TEMPLATE_CODE:-}
+      WECHAT_WEB_APP_ID: ${WECHAT_WEB_APP_ID:-}
+      WECHAT_WEB_APP_SECRET: ${WECHAT_WEB_APP_SECRET:-}
+      WECHAT_MINI_APP_ID: ${WECHAT_MINI_APP_ID:-}
+      WECHAT_MINI_APP_SECRET: ${WECHAT_MINI_APP_SECRET:-}
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/v1/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    networks:
+      - liuguang
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    image: liuguang-web:local
+    container_name: liuguang-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_BIND_HOST:-0.0.0.0}:${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - liuguang
+
+networks:
+  liuguang:
+    driver: bridge
 
 volumes:
   liuguang_mysql_data:
+    name: liuguang_liuguang_mysql_data

@@ -77,7 +77,7 @@ function AppContent() {
   const [comments, setComments] = useLocalStorage<Record<string, Comment[]>>('liuguang:comments', initialComments);
   const [readNotificationIds, setReadNotificationIds] = useLocalStorage<string[]>('liuguang:notices-read', []);
   const [profile, setProfile] = useLocalStorage<UserProfile>('liuguang:profile', initialProfile);
-  useCloudProfile(user, !initializing, setProfile, initialProfile);
+  useCloudProfile(user, !initializing, setProfile, initialProfile, updateUser);
   const { status: syncStatus, ready: libraryReady, retry: retrySync } = useCloudLibrary({
     user,
     ready: !initializing,
