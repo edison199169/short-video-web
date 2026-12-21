@@ -8,9 +8,11 @@ interface VideoPlayerProps {
   defaultMuted?: boolean;
   variant?: 'hero' | 'modal';
   onPlay?: () => void;
+  onProgress?: (videoId: string, seconds: number) => void;
+  startProgress?: number;
 }
 
-export function VideoPlayer({ video, autoPlay = false, defaultMuted = true, variant = 'hero', onPlay }: VideoPlayerProps) {
+export function VideoPlayer({ video, autoPlay = false, defaultMuted = true, variant = 'hero', onPlay, onProgress, startProgress = 0 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -20,6 +22,21 @@ export function VideoPlayer({ video, autoPlay = false, defaultMuted = true, vari
   const [fullscreen, setFullscreen] = useState(false);
   const [rate, setRate] = useState(1);
   const [failed, setFailed] = useState(false);
+  const lastProgressReport = useRef(0);
+  const resumePending = useRef(true);
+  const progressCallback = useRef(onProgress);
+  progressCallback.current = onProgress;
+
+  const reportProgress = (seconds: number) => {
+    if (seconds > 1) progressCallback.current?.(video.id, seconds);
+  };
+
+  useEffect(() => {
+    const element = videoRef.current;
+    return () => {
+      if (element && element.currentTime > 1) progressCallback.current?.(video.id, element.currentTime);
+    };
+  }, [video.id]);
 
   useEffect(() => {
     const element = videoRef.current;
@@ -28,6 +45,8 @@ export function VideoPlayer({ video, autoPlay = false, defaultMuted = true, vari
     setDuration(video.duration);
     setFailed(false);
     setRate(1);
+    resumePending.current = true;
+    lastProgressReport.current = 0;
     element.playbackRate = 1;
     element.muted = defaultMuted;
     setMuted(defaultMuted);
@@ -128,12 +147,34 @@ export function VideoPlayer({ video, autoPlay = false, defaultMuted = true, vari
           setPlaying(true);
           onPlay?.();
         }}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
-        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+        onPause={(event) => {
+          setPlaying(false);
+          reportProgress(event.currentTarget.currentTime);
+        }}
+        onEnded={(event) => {
+          setPlaying(false);
+          reportProgress(event.currentTarget.duration || 0);
+        }}
+        onTimeUpdate={(event) => {
+          const time = event.currentTarget.currentTime;
+          setCurrentTime(time);
+          const now = Date.now();
+          if (now - lastProgressReport.current > 10_000) {
+            lastProgressReport.current = now;
+            reportProgress(time);
+          }
+        }}
         onLoadedMetadata={(event) => {
           const actual = event.currentTarget.duration;
           if (Number.isFinite(actual)) setDuration(actual);
+          if (resumePending.current) {
+            resumePending.current = false;
+            const target = Number.isFinite(actual) ? actual : video.duration;
+            if (startProgress > 5 && startProgress < target - 10) {
+              event.currentTarget.currentTime = startProgress;
+              setCurrentTime(startProgress);
+            }
+          }
         }}
         onError={() => setFailed(true)}
       />

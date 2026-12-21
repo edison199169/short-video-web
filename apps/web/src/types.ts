@@ -10,6 +10,8 @@ export type View =
 export interface HistoryEntry {
   videoId: string;
   watchedAt: number;
+  /** Last playback position in seconds. */
+  progress?: number;
 }
 
 export interface UserProfile {

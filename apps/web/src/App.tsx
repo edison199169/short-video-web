@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Info } from 'lucide-react';
+import { AuthModal } from './components/AuthModal';
 import { Header } from './components/Header';
+import { MembershipModal } from './components/MembershipModal';
 import { MobileNav } from './components/MobileNav';
 import { Sidebar } from './components/Sidebar';
 import { WatchModal } from './components/WatchModal';
 import { notifications } from './data/notifications';
 import { videos, type Comment, type Video } from './data/videos';
+import { useCloudLibrary } from './hooks/useCloudLibrary';
+import { useCloudProfile } from './hooks/useCloudProfile';
 import { useLocalStorage } from './hooks/useLocalStorage';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { api } from './lib/api';
 import { DiscoverPage } from './pages/DiscoverPage';
 import { FavoritesPage } from './pages/FavoritesPage';
 import { FollowingPage } from './pages/FollowingPage';
@@ -58,7 +64,8 @@ async function copyText(text: string) {
   return copied;
 }
 
-export default function App() {
+function AppContent() {
+  const { user, initializing, updateUser } = useAuth();
   const [view, setView] = useState<View>(viewFromHash);
   const [query, setQuery] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -73,11 +80,30 @@ export default function App() {
   const [comments, setComments] = useLocalStorage<Record<string, Comment[]>>('liuguang:comments', initialComments);
   const [readNotificationIds, setReadNotificationIds] = useLocalStorage<string[]>('liuguang:notices-read', []);
   const [profile, setProfile] = useLocalStorage<UserProfile>('liuguang:profile', initialProfile);
+  useCloudProfile(user, !initializing, setProfile);
+  const { status: syncStatus, retry: retrySync } = useCloudLibrary({
+    user,
+    ready: !initializing,
+    likedIds,
+    favoriteIds,
+    followingNames,
+    history,
+    setLikedIds,
+    setFavoriteIds,
+    setFollowingNames,
+    setHistory,
+  });
 
   const selectedVideo = videos.find((video) => video.id === selectedVideoId) ?? null;
   const unreadCount = notifications.filter((item) => !readNotificationIds.includes(item.id)).length;
 
   const showToast = useCallback((message: string) => setToast(message), []);
+
+  useEffect(() => {
+    const onToast = (event: Event) => showToast((event as CustomEvent<string>).detail);
+    window.addEventListener('liuguang:toast', onToast);
+    return () => window.removeEventListener('liuguang:toast', onToast);
+  }, [showToast]);
 
   useEffect(() => {
     if (!toast) return;
@@ -180,6 +206,27 @@ export default function App() {
       setSelectedVideoId(null);
     }
   }, []);
+
+  const reportProgress = useCallback((videoId: string, progress: number) => {
+    setHistory((previous) => previous.map((entry) => (
+      entry.videoId === videoId ? { ...entry, progress: Math.max(0, Math.round(progress)) } : entry
+    )));
+  }, [setHistory]);
+
+  const updateProfile = useCallback(async (next: UserProfile) => {
+    setProfile(next);
+    if (!user) {
+      showToast('个人资料已保存在当前浏览器');
+      return;
+    }
+    try {
+      const updated = await api.updateMe({ nickname: next.name, bio: next.bio });
+      updateUser(updated);
+      showToast('个人资料已同步到云端');
+    } catch {
+      showToast('资料已在本机更新，但云端同步失败，请稍后重试');
+    }
+  }, [user, setProfile, showToast, updateUser]);
 
   const addComment = useCallback((videoId: string, content: string) => {
     const comment: Comment = {
@@ -304,7 +351,9 @@ export default function App() {
               favoriteIds={favoriteIds}
               followingNames={followingNames}
               historyCount={history.length}
-              onUpdateProfile={(next) => { setProfile(next); showToast('个人资料已更新'); }}
+              onUpdateProfile={updateProfile}
+              syncStatus={syncStatus}
+              onRetrySync={retrySync}
               onOpenVideo={openVideo}
               onLike={toggleLike}
               onNavigateFavorites={() => navigate('favorites')}
@@ -315,7 +364,7 @@ export default function App() {
 
           <footer className="app-footer">
             <div className="footer-brand"><img src="/media/logo.png" alt="" /><strong>流光</strong><span>看见美好生活</span></div>
-            <p>用短视频收藏日常里的光。演示视频来自 Mixkit 免费素材，评论与互动仅保存在本地。</p>
+            <p>用短视频收藏日常里的光。演示视频来自 Mixkit 免费素材；游客数据保存在本机，登录后可同步到云端。</p>
             <div className="footer-links">
               <button onClick={() => navigate('discover')}>发现内容</button>
               <button onClick={() => navigate('notifications')}>消息中心</button>
@@ -339,15 +388,28 @@ export default function App() {
           onFollow={toggleFollow}
           onAddComment={addComment}
           onShare={shareVideo}
+          onProgress={reportProgress}
+          startProgress={history.find((entry) => entry.videoId === selectedVideo.id)?.progress || 0}
           onSelectVideo={selectRecommendation}
           recommendations={recommendations}
         />
       )}
+
+      <AuthModal />
+      <MembershipModal />
 
       <div className={`toast ${toast ? 'is-visible' : ''}`} role="status" aria-live="polite">
         {toast && (toast.includes('无法') ? <Info size={18} /> : <CheckCircle2 size={18} />)}
         <span>{toast}</span>
       </div>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 }

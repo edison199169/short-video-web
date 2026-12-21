@@ -118,7 +118,7 @@ export function AuthModal() {
     setBusy(true);
     setError('');
     try {
-      const session = mode === 'login'
+      const session = mode === 'password'
         ? await api.loginPassword(email.trim(), password)
         : await api.register(email.trim(), password, nickname.trim(), accepted);
       completeLogin(session);
@@ -188,7 +188,7 @@ export function AuthModal() {
       <p className="auth-subtitle">登录后同步收藏、关注与观看历史，解锁更多会员权益。</p>
 
       <div className="auth-tabs" role="tablist" aria-label="登录方式">
-        <button role="tab" aria-selected={mode !== 'password' || mode === 'code'} className={mode === 'code' ? 'active' : ''} onClick={() => switchMode('code')}>验证码登录</button>
+        <button role="tab" aria-selected={mode === 'code'} className={mode === 'code' ? 'active' : ''} onClick={() => switchMode('code')}>验证码登录</button>
         <button role="tab" aria-selected={mode === 'password'} className={mode === 'password' ? 'active' : ''} onClick={() => switchMode('password')}>密码登录</button>
         <button role="tab" aria-selected={mode === 'register'} className={mode === 'register' ? 'active' : ''} onClick={() => switchMode('register')}>注册</button>
       </div>

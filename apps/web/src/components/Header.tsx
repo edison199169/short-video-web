@@ -3,12 +3,16 @@ import {
   Bell,
   Bookmark,
   Clock3,
+  Crown,
+  LogIn,
+  LogOut,
   Menu,
   Search,
   UserRound,
   X,
 } from 'lucide-react';
 import { formatCount, videos, type Video } from '../data/videos';
+import { useAuth } from '../context/AuthContext';
 import type { View } from '../types';
 
 interface HeaderProps {
@@ -30,6 +34,7 @@ export function Header({
   onNavigate,
   onOpenMenu,
 }: HeaderProps) {
+  const { user, openAuth, openMembership, signOut } = useAuth();
   const [value, setValue] = useState(query);
   const [focused, setFocused] = useState(false);
   const [mobileSearch, setMobileSearch] = useState(false);
@@ -158,15 +163,26 @@ export function Header({
         <span className="header-action-divider" />
         <div className="user-menu-wrap" ref={userRef}>
           <button className="header-user" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-label="账户菜单">
-            <span className="header-avatar">{userName.slice(0, 1)}</span>
-            <span>{userName}</span>
+            <span className="header-avatar">{user?.avatarUrl ? <img src={user.avatarUrl} alt="" /> : (user?.nickname || userName).slice(0, 1)}</span>
+            <span>{user?.nickname || userName}</span>
+            {user?.membership.active && user.membership.plan === 'PRO' && <Crown size={13} className="header-pro-icon" aria-label="PRO 会员" />}
           </button>
           {menuOpen && (
             <div className="user-popover">
-              <div className="user-popover-head"><strong>{userName}</strong><span>愿每一天都有好内容</span></div>
+              <div className="user-popover-head">
+                <strong>{user?.nickname || userName} {user?.membership.active && user.membership.plan === 'PRO' && <span className="pro-badge">PRO</span>}</strong>
+                <span>{user ? (user.email || user.phone || '微信账户') : '游客模式 · 数据保存在本机'}</span>
+              </div>
               <button onClick={() => navigate('profile')}><UserRound size={17} />个人主页</button>
               <button onClick={() => navigate('favorites')}><Bookmark size={17} />我的收藏</button>
               <button onClick={() => navigate('history')}><Clock3 size={17} />观看历史</button>
+              <button onClick={() => { openMembership(); setMenuOpen(false); }}><Crown size={17} />会员中心</button>
+              <div className="user-popover-divider" />
+              {user ? (
+                <button onClick={() => { void signOut(); setMenuOpen(false); }}><LogOut size={17} />退出登录</button>
+              ) : (
+                <button className="login-menu-item" onClick={() => { openAuth(); setMenuOpen(false); }}><LogIn size={17} />登录 / 注册</button>
+              )}
             </div>
           )}
         </div>

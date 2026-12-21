@@ -3,13 +3,19 @@ import {
   Bookmark,
   Check,
   Clock3,
+  Cloud,
+  Crown,
   Heart,
+  LogIn,
   Pencil,
+  RefreshCw,
   Settings2,
   Sparkles,
   UserRound,
 } from 'lucide-react';
 import { VideoGrid } from '../components/VideoGrid';
+import { useAuth } from '../context/AuthContext';
+import type { CloudSyncState } from '../hooks/useCloudLibrary';
 import { videos, type Video } from '../data/videos';
 import type { UserProfile } from '../types';
 
@@ -19,7 +25,9 @@ interface ProfilePageProps {
   favoriteIds: string[];
   followingNames: string[];
   historyCount: number;
-  onUpdateProfile: (profile: UserProfile) => void;
+  onUpdateProfile: (profile: UserProfile) => Promise<void>;
+  syncStatus: CloudSyncState;
+  onRetrySync: () => Promise<void>;
   onOpenVideo: (video: Video) => void;
   onLike: (id: string) => void;
   onNavigateFavorites: () => void;
@@ -36,12 +44,16 @@ export function ProfilePage({
   followingNames,
   historyCount,
   onUpdateProfile,
+  syncStatus,
+  onRetrySync,
   onOpenVideo,
   onLike,
   onNavigateFavorites,
   onNavigateHistory,
   onDiscover,
 }: ProfilePageProps) {
+  const { user, openAuth, openMembership } = useAuth();
+  const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<Tab>('likes');
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
@@ -56,12 +68,17 @@ export function ProfilePage({
     setEditing(true);
   };
 
-  const save = (event: FormEvent) => {
+  const save = async (event: FormEvent) => {
     event.preventDefault();
     const trimmedName = name.trim();
     if (!trimmedName) return;
-    onUpdateProfile({ name: trimmedName, bio: bio.trim() });
-    setEditing(false);
+    setSaving(true);
+    try {
+      await onUpdateProfile({ name: trimmedName, bio: bio.trim() });
+      setEditing(false);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -73,13 +90,16 @@ export function ProfilePage({
           <span className="profile-cover-word">LIUGUANG</span>
         </div>
         <div className="profile-main">
-          <span className="profile-avatar">{profile.name.slice(0, 1)}</span>
+          <span className="profile-avatar">{user?.avatarUrl ? <img src={user.avatarUrl} alt="" /> : profile.name.slice(0, 1)}</span>
           <div className="profile-identity">
-            <h1>{profile.name}</h1>
+            <h1>{profile.name} {user?.membership.active && user.membership.plan === 'PRO' && <span className="pro-badge"><Crown size={12} /> PRO</span>}</h1>
             <p>{profile.bio || '记录每一种热爱，收藏每一次心动。'}</p>
-            <span className="profile-id">流光号：LG_20251221</span>
+            <span className="profile-id">{user ? (user.email || user.phone || '微信账户') : '游客主页 · 登录后开启云端身份'}</span>
           </div>
-          <button className="button button-secondary edit-profile-button" onClick={startEdit}><Pencil size={15} /> 编辑资料</button>
+          <div className="profile-hero-actions">
+            <button className="button button-secondary edit-profile-button" onClick={startEdit}><Pencil size={15} /> 编辑资料</button>
+            {!user && <button className="button button-primary" onClick={openAuth}><LogIn size={15} /> 登录 / 注册</button>}
+          </div>
         </div>
         <div className="profile-stats">
           <button onClick={() => setTab('likes')}><strong>{likedIds.length}</strong><span>喜欢</span></button>
@@ -87,6 +107,24 @@ export function ProfilePage({
           <div><strong>{followingNames.length}</strong><span>关注</span></div>
           <button onClick={onNavigateHistory}><strong>{historyCount}</strong><span>看过</span></button>
         </div>
+      </section>
+
+      <section className="profile-account-bar">
+        <div className="profile-account-plan">
+          <span className={`account-plan-icon ${user?.membership.plan === 'PRO' ? 'pro' : ''}`}><Crown size={18} /></span>
+          <div>
+            <strong>{user ? (user.membership.active && user.membership.plan === 'PRO' ? (user.membership.trial ? 'PRO 体验会员' : 'PRO 会员') : 'FREE 免费账户') : '游客模式'}</strong>
+            <p>{user?.membership.active && user.membership.plan === 'PRO' && user.membership.expiresAt ? `有效期至 ${new Date(user.membership.expiresAt).toLocaleDateString('zh-CN')}` : '注册享 7 天 PRO，云端收藏与跨设备续看'}</p>
+          </div>
+          <button className="text-button" onClick={openMembership}>查看权益 →</button>
+        </div>
+        {user && (
+          <div className={`cloud-sync-status ${syncStatus}`}>
+            <Cloud size={16} />
+            <span>{{ local: '本地模式', loading: '正在同步…', synced: '已云端同步', saving: '正在保存…', offline: '云端暂不可用' }[syncStatus]}</span>
+            {syncStatus === 'offline' && <button onClick={() => void onRetrySync()} aria-label="重试云端同步"><RefreshCw size={14} /></button>}
+          </div>
+        )}
       </section>
 
       {editing && (
@@ -105,7 +143,7 @@ export function ProfilePage({
             </label>
             <div className="profile-edit-actions">
               <button type="button" className="button button-quiet" onClick={() => setEditing(false)}>取消</button>
-              <button type="submit" className="button button-primary" disabled={!name.trim()}><Check size={16} /> 保存</button>
+              <button type="submit" className="button button-primary" disabled={!name.trim() || saving}><Check size={16} /> {saving ? '保存中…' : '保存'}</button>
             </div>
           </form>
         </section>
@@ -150,7 +188,7 @@ export function ProfilePage({
             <div><span>留下的观看足迹</span><strong>{historyCount} 条</strong></div>
           </div>
           <button className="button button-secondary" onClick={onNavigateHistory}><Clock3 size={16} /> 查看观看历史</button>
-          <small>个人资料与互动数据仅保存在当前浏览器。</small>
+          <small>{user ? '互动数据自动同步到云端；评论、通知已读状态当前仍保存在本机。' : '游客资料与互动数据保存在当前浏览器，登录后可合并到云端。'}</small>
         </section>
       )}
     </div>

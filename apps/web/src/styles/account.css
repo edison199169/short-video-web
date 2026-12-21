@@ -1,0 +1,822 @@
+/* Account, authentication and membership */
+.header-avatar img,
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.header-pro-icon {
+  color: #f3c768;
+}
+
+.pro-badge {
+  display: inline-flex;
+  height: 18px;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid rgba(246, 202, 105, 0.24);
+  border-radius: 5px;
+  color: #f4cf7e;
+  background: rgba(246, 196, 84, 0.1);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+
+.user-popover {
+  width: 218px;
+}
+
+.user-popover-head strong {
+  display: flex;
+  align-items: center;
+}
+
+.user-popover-divider {
+  height: 1px;
+  margin: 5px 8px;
+  background: var(--border);
+}
+
+.user-popover > .login-menu-item {
+  color: #ff8ba2;
+}
+
+.membership-note > span {
+  color: #e8c577 !important;
+}
+
+.profile-hero-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.profile-hero-actions .edit-profile-button {
+  margin-top: 0;
+}
+
+.profile-account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: -8px 0 24px;
+  padding: 14px 18px;
+  border: 1px solid rgba(246, 202, 105, 0.12);
+  border-radius: 13px;
+  background: linear-gradient(105deg, rgba(246, 196, 84, 0.055), rgba(30, 33, 45, 0.72) 46%);
+}
+
+.profile-account-plan {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.account-plan-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 11px;
+  color: #a4abbc;
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.account-plan-icon.pro {
+  color: #f4cf7e;
+  background: rgba(246, 196, 84, 0.1);
+}
+
+.profile-account-plan > div {
+  min-width: 0;
+}
+
+.profile-account-plan strong {
+  font-size: 12px;
+}
+
+.profile-account-plan p {
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-account-plan .text-button {
+  flex: 0 0 auto;
+  margin-left: 10px;
+  font-size: 11px;
+}
+
+.cloud-sync-status {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  color: #7f899d;
+  font-size: 10px;
+}
+
+.cloud-sync-status.synced { color: #66cbb9; }
+.cloud-sync-status.saving { color: #8ca8d8; }
+.cloud-sync-status.offline { color: #e4a56e; }
+
+.cloud-sync-status button {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border-radius: 6px;
+}
+
+.cloud-sync-status button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.history-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.history-progress i {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+}
+
+.history-thumb {
+  position: relative;
+}
+
+/* Shared modal */
+.account-backdrop {
+  z-index: 1200;
+  padding: 28px 18px;
+  overflow-y: auto;
+}
+
+.account-modal {
+  position: relative;
+  width: min(100%, 452px);
+  max-height: calc(100dvh - 56px);
+  margin: auto;
+  overflow-y: auto;
+  padding: 30px 32px 25px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 21px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(254, 44, 85, 0.09), transparent 33%),
+    #1c202c;
+  box-shadow: 0 30px 100px rgba(0, 0, 0, 0.55);
+  animation: account-in 0.22s ease-out;
+}
+
+@keyframes account-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.account-modal .modal-close {
+  top: 15px;
+  right: 15px;
+  width: 32px;
+  height: 32px;
+  color: #939bad;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.account-modal-head > span {
+  color: #67d9d2;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.account-modal-head h2 {
+  margin-top: 7px;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+
+.auth-subtitle {
+  margin-top: 9px;
+  color: #858ea2;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 22px 0 19px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgba(8, 10, 16, 0.26);
+}
+
+.auth-tabs button {
+  height: 34px;
+  border-radius: 7px;
+  color: #858ea1;
+  font-size: 12px;
+}
+
+.auth-tabs button.active {
+  color: #f0f2f7;
+  background: #2b3040;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.auth-channel-switch {
+  display: flex;
+  gap: 16px;
+  margin-bottom: -2px;
+}
+
+.auth-channel-switch button {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  gap: 6px;
+  color: #7f899d;
+  font-size: 11px;
+}
+
+.auth-channel-switch button.active {
+  color: #e9ecf3;
+}
+
+.auth-channel-switch button.active svg {
+  color: var(--cyan);
+}
+
+.auth-field {
+  display: block;
+}
+
+.auth-field > span {
+  display: block;
+  margin-bottom: 7px;
+  color: #a5adbd;
+  font-size: 11px;
+}
+
+.auth-field input {
+  width: 100%;
+  height: 43px;
+  padding: 0 13px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 9px;
+  color: #eef0f5;
+  background: rgba(10, 12, 19, 0.28);
+  font-size: 12px;
+  transition: border-color 0.18s, background 0.18s;
+}
+
+.auth-field input::placeholder {
+  color: #555e72;
+}
+
+.auth-field input:focus {
+  border-color: rgba(54, 227, 220, 0.45);
+  background: rgba(10, 12, 19, 0.42);
+}
+
+.auth-code-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 118px;
+  gap: 9px;
+}
+
+.auth-code-row .button {
+  height: 43px;
+  padding: 0 9px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.auth-password-row {
+  position: relative;
+}
+
+.auth-password-row input {
+  padding-right: 43px;
+}
+
+.auth-password-row > button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 42px;
+  height: 43px;
+  place-items: center;
+  color: #747e92;
+}
+
+.auth-terms-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: #737d91;
+  font-size: 10px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.auth-terms-check > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.fake-checkbox {
+  display: grid;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  place-items: center;
+  margin-right: 2px;
+  border: 1px solid #4c566b;
+  border-radius: 4px;
+  color: white;
+}
+
+.fake-checkbox.checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.auth-terms-check > button {
+  padding: 0;
+  color: #a3abbc;
+  font-size: 10px;
+}
+
+.auth-terms-check > button:hover {
+  color: var(--cyan);
+}
+
+.auth-submit {
+  width: 100%;
+  height: 44px;
+  margin-top: 1px;
+}
+
+.auth-submit svg {
+  margin-left: auto;
+}
+
+.auth-demo-link {
+  margin: -3px auto 0;
+  padding: 3px;
+  color: #7fd7d0;
+  font-size: 10px;
+}
+
+.auth-notice,
+.auth-error {
+  padding: 9px 11px;
+  border-radius: 8px;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.auth-notice {
+  color: #8fd5ca;
+  background: rgba(54, 227, 220, 0.07);
+}
+
+.auth-error {
+  margin-top: 13px;
+  color: #ff9caf;
+  background: rgba(254, 44, 85, 0.09);
+}
+
+.auth-terms-panel {
+  display: flex;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: #8d96a9;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.auth-terms-panel svg {
+  flex: 0 0 auto;
+  color: var(--cyan);
+}
+
+.auth-terms-panel p {
+  font-size: 10px;
+  line-height: 1.75;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 21px 0 15px;
+  color: #5e687c;
+  font-size: 9px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  height: 1px;
+  flex: 1;
+  background: var(--border);
+  content: '';
+}
+
+.auth-wechat-row {
+  display: flex;
+  gap: 9px;
+}
+
+.wechat-login-button {
+  display: flex;
+  height: 41px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(62, 196, 120, 0.24);
+  border-radius: 9px;
+  color: #74dca0;
+  background: rgba(37, 173, 94, 0.07);
+  font-size: 11px;
+}
+
+.wechat-login-button:hover:not(:disabled) {
+  background: rgba(37, 173, 94, 0.13);
+}
+
+.wechat-dev-button {
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: #9ba4b6;
+  font-size: 10px;
+}
+
+.auth-provider-hint {
+  margin-top: 9px;
+  color: #626c80;
+  font-size: 9px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.auth-guest-note {
+  margin-top: 18px;
+  color: #6f798d;
+  font-size: 10px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.auth-guest-note:hover {
+  color: #b3bbc9;
+}
+
+/* Membership */
+.membership-modal {
+  width: min(100%, 680px);
+  padding: 30px;
+}
+
+.membership-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 22px;
+  padding: 21px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: linear-gradient(120deg, #252a39, #1d2230);
+}
+
+.membership-hero.is-pro {
+  border-color: rgba(241, 194, 95, 0.2);
+  background:
+    radial-gradient(circle at 92% 10%, rgba(244, 197, 91, 0.16), transparent 38%),
+    linear-gradient(115deg, #342d25, #222531 58%, #1e2230);
+}
+
+.membership-crown {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(244, 207, 126, 0.2);
+  border-radius: 15px;
+  color: #e9c473;
+  background: rgba(244, 197, 91, 0.08);
+}
+
+.membership-hero > div:nth-child(2) {
+  min-width: 0;
+}
+
+.membership-hero span {
+  color: #c6a968;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.membership-hero h3 {
+  margin-top: 6px;
+  font-size: 16px;
+}
+
+.membership-hero p {
+  margin-top: 7px;
+  color: #929aab;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.membership-plan-mark {
+  position: absolute;
+  right: 18px;
+  bottom: -17px;
+  color: rgba(255, 255, 255, 0.035) !important;
+  font-size: 64px !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.06em !important;
+}
+
+.membership-benefit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 17px;
+}
+
+.membership-benefit {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 11px;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.membership-benefit > span {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9px;
+  color: #79d5cd;
+  background: rgba(54, 227, 220, 0.065);
+}
+
+.membership-benefit > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.membership-benefit strong {
+  display: block;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.membership-benefit p {
+  margin-top: 4px;
+  color: #727c90;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.benefit-check {
+  flex: 0 0 auto;
+  color: #5ab7a9;
+}
+
+.membership-plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.membership-plan-card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.membership-plan-card > span {
+  color: #7b8598;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.membership-plan-card > strong {
+  display: block;
+  margin-top: 7px;
+  font-size: 23px;
+}
+
+.membership-plan-card > strong small {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.membership-plan-card p {
+  min-height: 34px;
+  margin-top: 7px;
+  color: #7f889b;
+  font-size: 9px;
+  line-height: 1.75;
+}
+
+.membership-plan-card.featured {
+  border-color: rgba(254, 44, 85, 0.2);
+  background: rgba(254, 44, 85, 0.035);
+}
+
+.membership-plan-card .button {
+  width: 100%;
+  height: 34px;
+  margin-top: 12px;
+  font-size: 10px;
+}
+
+.membership-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.membership-footer p,
+.membership-footer span {
+  color: #7e889b;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.membership-footer .button {
+  flex: 0 0 auto;
+}
+
+.membership-footer.signed-in span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.membership-loading {
+  margin-top: 10px;
+  color: #7d879a;
+  font-size: 10px;
+}
+
+@media (max-width: 720px) {
+  .account-backdrop {
+    align-items: flex-start;
+    padding: 14px 10px;
+  }
+
+  .account-modal,
+  .membership-modal {
+    max-height: calc(100dvh - 28px);
+    padding: 25px 20px 21px;
+    border-radius: 17px;
+  }
+
+  .account-modal-head h2 {
+    font-size: 22px;
+  }
+
+  .membership-benefit-grid,
+  .membership-plans {
+    grid-template-columns: 1fr;
+  }
+
+  .membership-hero {
+    align-items: flex-start;
+    padding: 17px;
+  }
+
+  .membership-crown {
+    width: 43px;
+    height: 43px;
+  }
+
+  .membership-hero h3 {
+    font-size: 14px;
+  }
+
+  .profile-account-bar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .cloud-sync-status {
+    padding-left: 50px;
+  }
+
+  .profile-hero-actions {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 7px;
+  }
+
+  .profile-hero-actions .button {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .profile-account-plan .text-button {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-code-row {
+    grid-template-columns: minmax(0, 1fr) 108px;
+  }
+
+  .auth-code-row .button {
+    font-size: 9px;
+  }
+
+  .profile-hero-actions {
+    margin-top: 12px;
+  }
+
+  .profile-hero-actions .edit-profile-button {
+    width: 32px;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .profile-hero-actions .edit-profile-button svg {
+    width: 15px;
+  }
+
+  .profile-account-plan {
+    width: 100%;
+  }
+
+  .profile-account-plan p {
+    max-width: 190px;
+  }
+
+  .profile-account-plan .text-button {
+    font-size: 9px;
+  }
+
+  .membership-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

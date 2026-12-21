@@ -1,5 +1,5 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { MEMBERSHIP_BENEFITS, type MembershipPlan } from '@liuguang/shared';
+import { MEMBERSHIP_BENEFITS, type MembershipBenefit, type MembershipPlan } from '@liuguang/shared';
 import { CurrentUser, type AuthPrincipal } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { UsersService } from '../users/users.service';
@@ -14,7 +14,7 @@ export class MembershipController {
       id: plan,
       name: plan === 'PRO' ? '流光 PRO' : '免费版',
       price: plan === 'PRO' ? null : 0,
-      benefits: MEMBERSHIP_BENEFITS[plan],
+      benefits: MEMBERSHIP_BENEFITS[plan] as MembershipBenefit[],
       // Payment/renewal is intentionally not simulated. Connect a billing provider before selling plans.
       purchasable: false,
     }));

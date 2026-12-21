@@ -74,11 +74,16 @@ export function HistoryPage({ history, onOpenVideo, onRemove, onClear, onDiscove
                       <img src={video.poster} alt="" loading="lazy" />
                       <span className="history-play"><Play size={18} fill="currentColor" /></span>
                       <span>{formatDuration(video.duration)}</span>
+                      {Boolean(entry.progress && entry.progress > 5) && (
+                        <span className="history-progress" aria-label={`已观看 ${formatDuration(entry.progress || 0)}`}>
+                          <i style={{ width: `${Math.min(100, ((entry.progress || 0) / video.duration) * 100)}%` }} />
+                        </span>
+                      )}
                     </button>
                     <div className="history-copy">
                       <button className="history-title" onClick={() => onOpenVideo(video)}>{video.title}</button>
                       <p>{video.author.name} · {video.category}</p>
-                      <span>{formatCount(video.views)} 次观看</span>
+                      <span>{formatCount(video.views)} 次观看{entry.progress ? ` · 看到 ${formatDuration(entry.progress)}` : ''}</span>
                     </div>
                     <div className="history-side">
                       <time>{timeLabel(entry.watchedAt)}</time>
@@ -89,7 +94,7 @@ export function HistoryPage({ history, onOpenVideo, onRemove, onClear, onDiscove
               </div>
             </section>
           ))}
-          <p className="history-note">观看记录仅保存在当前浏览器中。</p>
+          <p className="history-note">登录后观看记录与播放进度可跨设备同步；删除单条记录会同步更新云端。</p>
         </>
       )}
     </div>

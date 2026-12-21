@@ -26,6 +26,8 @@ interface WatchModalProps {
   onFollow: (author: string) => void;
   onAddComment: (videoId: string, content: string) => void;
   onShare: (video: Video) => void;
+  onProgress: (videoId: string, seconds: number) => void;
+  startProgress: number;
   onSelectVideo: (video: Video) => void;
   recommendations: Video[];
 }
@@ -42,6 +44,8 @@ export function WatchModal({
   onFollow,
   onAddComment,
   onShare,
+  onProgress,
+  startProgress,
   onSelectVideo,
   recommendations,
 }: WatchModalProps) {
@@ -96,7 +100,7 @@ export function WatchModal({
           <X size={22} />
         </button>
         <div className="watch-player-column">
-          <VideoPlayer video={video} autoPlay variant="modal" />
+          <VideoPlayer video={video} autoPlay variant="modal" onProgress={onProgress} startProgress={startProgress} />
         </div>
         <aside className="watch-details">
           <div className="watch-author">
