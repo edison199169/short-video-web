@@ -84,9 +84,13 @@ async function refreshSession(): Promise<AuthSession | null> {
     }).then((session) => {
       tokenStore.save(session);
       return session;
-    }).catch(() => {
-      tokenStore.clear();
-      return null;
+    }).catch((error: unknown) => {
+      // A timeout/offline response must not erase a recoverable session.
+      if (error instanceof ApiError && error.status > 0 && error.status < 500) {
+        tokenStore.clear();
+        return null;
+      }
+      throw error;
     }).finally(() => { refreshPromise = null; });
   }
   return refreshPromise;
@@ -143,7 +147,7 @@ export const api = {
     method: 'PATCH', body: JSON.stringify(profile),
   }),
   membership: () => apiRequest<Membership>('/memberships/me'),
-  plans: () => rawRequest<Array<{ id: string; name: string; price: number | null; benefits: string[]; purchasable: boolean }>>('/memberships/plans'),
+  plans: () => rawRequest<Array<{ id: string; name: string; price: number | null; benefits: import('@liuguang/shared').MembershipBenefit[]; purchasable: boolean }>>('/memberships/plans'),
   library: () => apiRequest<LibrarySnapshot>('/library'),
   syncLibrary: (snapshot: LibrarySnapshot) => apiRequest<LibrarySnapshot>('/library', {
     method: 'PUT', body: JSON.stringify(snapshot),

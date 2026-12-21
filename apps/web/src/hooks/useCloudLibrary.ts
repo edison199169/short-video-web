@@ -47,7 +47,10 @@ export function useCloudLibrary(input: CloudLibraryInput) {
     setLikedIds, setFavoriteIds, setFollowingNames, setHistory,
   } = input;
   const [status, setStatus] = useState<CloudSyncState>(user ? 'loading' : 'local');
+  const [hydrated, setHydrated] = useState(false);
+  const [retryVersion, setRetryVersion] = useState(0);
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
+  const loadedOnce = useRef(false);
   const previousUserId = useRef<string | null>(null);
   const initialized = useRef(false);
   const canPush = useRef(false);
@@ -105,12 +108,15 @@ export function useCloudLibrary(input: CloudLibraryInput) {
         ? mergeHistory(local.history, remote.history)
         : remote.history.map((entry) => ({ ...entry })));
       canPush.current = true;
+      loadedOnce.current = true;
       setStatus('synced');
       setLastSyncedAt(Date.now());
     } catch {
       if (requestGeneration !== generation.current) return;
       canPush.current = false;
       setStatus('offline');
+    } finally {
+      if (requestGeneration === generation.current) setHydrated(true);
     }
   }, [user, snapshot, setLikedIds, setFavoriteIds, setFollowingNames, setHistory]);
 
@@ -121,18 +127,27 @@ export function useCloudLibrary(input: CloudLibraryInput) {
     if (!initialized.current) {
       initialized.current = true;
       previousUserId.current = nextId;
-      if (nextId) void load(true);
+      if (nextId) {
+        setHydrated(false);
+        // A restored session replaces local cache with the authoritative remote library.
+        void load(false);
+      } else {
+        setHydrated(true);
+      }
       return;
     }
     if (previousId === nextId) return;
 
     if (nextId) {
+      loadedOnce.current = false;
       // A login from guest mode merges the current guest library exactly once.
       if (!previousId) {
         try { sessionStorage.setItem(GUEST_BACKUP_KEY, JSON.stringify(snapshot())); } catch { /* storage can be unavailable */ }
+        setHydrated(false);
         void load(true);
       } else {
         // Direct account switching must never merge the previous account into the new one.
+        setHydrated(false);
         setLikedIds([]);
         setFavoriteIds([]);
         setFollowingNames([]);
@@ -143,6 +158,8 @@ export function useCloudLibrary(input: CloudLibraryInput) {
       generation.current += 1;
       canPush.current = false;
       restoreGuestLibrary();
+      loadedOnce.current = false;
+      setHydrated(true);
       setStatus('local');
     }
     previousUserId.current = nextId;
@@ -166,9 +183,19 @@ export function useCloudLibrary(input: CloudLibraryInput) {
       }
     }, 900);
     return () => window.clearTimeout(timer);
-  }, [user, ready, likedIds, favoriteIds, followingNames, history, snapshot, setHistory]);
+  }, [user, ready, likedIds, favoriteIds, followingNames, history, snapshot, setHistory, retryVersion]);
 
-  const retry = useCallback(() => load(true), [load]);
+  const retry = useCallback(async () => {
+    if (loadedOnce.current) {
+      // After a successful initial load, retry the latest snapshot instead of
+      // merging stale remote rows and resurrecting intentional deletions.
+      canPush.current = true;
+      setStatus('saving');
+      setRetryVersion((version) => version + 1);
+      return;
+    }
+    await load(true);
+  }, [load]);
 
-  return { status, lastSyncedAt, retry };
+  return { status, lastSyncedAt, retry, ready: ready && hydrated };
 }

@@ -4,10 +4,16 @@ import type { UserProfile } from '../types';
 
 const GUEST_PROFILE_KEY = 'liuguang:guest-profile-backup';
 
+export const DEFAULT_USER_PROFILE: UserProfile = {
+  name: '流光用户',
+  bio: '在平凡的日常里，收集微光与浪漫。',
+};
+
 export function useCloudProfile(
   user: AuthUser | null,
   ready: boolean,
   setProfile: Dispatch<SetStateAction<UserProfile>>,
+  fallbackProfile: UserProfile = DEFAULT_USER_PROFILE,
 ) {
   const previousUserId = useRef<string | null>(null);
   const initialized = useRef(false);
@@ -34,9 +40,9 @@ export function useCloudProfile(
     } else {
       try {
         const backup = sessionStorage.getItem(GUEST_PROFILE_KEY);
-        if (backup) setProfile(JSON.parse(backup) as UserProfile);
+        setProfile(backup ? JSON.parse(backup) as UserProfile : fallbackProfile);
       } catch {
-        // Keep the current local profile if the backup is malformed.
+        setProfile(fallbackProfile);
       }
     }
     previousUserId.current = nextId;

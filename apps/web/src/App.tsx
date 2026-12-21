@@ -9,7 +9,7 @@ import { WatchModal } from './components/WatchModal';
 import { notifications } from './data/notifications';
 import { videos, type Comment, type Video } from './data/videos';
 import { useCloudLibrary } from './hooks/useCloudLibrary';
-import { useCloudProfile } from './hooks/useCloudProfile';
+import { DEFAULT_USER_PROFILE, useCloudProfile } from './hooks/useCloudProfile';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { api } from './lib/api';
@@ -29,10 +29,7 @@ const initialComments = videos.reduce<Record<string, Comment[]>>((result, video)
   return result;
 }, {});
 
-const initialProfile: UserProfile = {
-  name: '流光用户',
-  bio: '在平凡的日常里，收集微光与浪漫。',
-};
+const initialProfile: UserProfile = DEFAULT_USER_PROFILE;
 
 function viewFromHash(): View {
   const candidate = window.location.hash.replace(/^#\/?/, '') as View;
@@ -80,8 +77,8 @@ function AppContent() {
   const [comments, setComments] = useLocalStorage<Record<string, Comment[]>>('liuguang:comments', initialComments);
   const [readNotificationIds, setReadNotificationIds] = useLocalStorage<string[]>('liuguang:notices-read', []);
   const [profile, setProfile] = useLocalStorage<UserProfile>('liuguang:profile', initialProfile);
-  useCloudProfile(user, !initializing, setProfile);
-  const { status: syncStatus, retry: retrySync } = useCloudLibrary({
+  useCloudProfile(user, !initializing, setProfile, initialProfile);
+  const { status: syncStatus, ready: libraryReady, retry: retrySync } = useCloudLibrary({
     user,
     ready: !initializing,
     likedIds,
@@ -125,13 +122,13 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
-    if (!selectedVideoId) return;
+    if (!selectedVideoId || !libraryReady) return;
     const watchedAt = Date.now();
     setHistory((previous) => [
       { videoId: selectedVideoId, watchedAt },
       ...previous.filter((entry) => entry.videoId !== selectedVideoId),
     ].slice(0, 100));
-  }, [selectedVideoId, setHistory]);
+  }, [selectedVideoId, libraryReady, setHistory]);
 
   useEffect(() => {
     const titles: Record<View, string> = {
